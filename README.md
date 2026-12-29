@@ -6,6 +6,7 @@
 
 | Tài liệu | Nội dung |
 |---|---|
+| [HUONG_DAN_SU_DUNG.md](HUONG_DAN_SU_DUNG.md) | Hướng dẫn từng bước cho người dùng: thiết lập, extract, viết lại, phân tích, Studio và xuất kết quả |
 | [TECHSPEC.md](TECHSPEC.md) | Kiến trúc, công nghệ, dữ liệu, API, tích hợp AI và vận hành |
 | [NGHIEP_VU.md](NGHIEP_VU.md) | Quy trình sử dụng, chức năng, quy tắc nghiệp vụ và tình huống kiểm tra |
 
@@ -93,6 +94,8 @@ API chọn key theo thứ tự: key trong request → key trong SQLite → biế
 
 ## Quy trình sử dụng
 
+Người dùng mới xem [hướng dẫn sử dụng chi tiết](HUONG_DAN_SU_DUNG.md), gồm ví dụ nối card Studio, lưu ảnh chính, quản lý project và xử lý lỗi thường gặp.
+
 1. Dán link YouTube hoặc video ID và bấm **RUN EXTRACT**. Hỗ trợ `watch`, `youtu.be`, `shorts`, `live`, `embed` và ID 11 ký tự.
 2. Xem metadata và transcript tại **Workspace**; click timestamp để nhảy video, sao chép hoặc tải bản TXT/SRT/JSON.
 3. Vào **VIẾT LẠI AI**, chọn chế độ, giọng điệu, ngôn ngữ rồi chạy. Với chế độ Phim, xem và lưu bảng đổi tên khi cần.
@@ -128,6 +131,7 @@ YoutubeCreator/
 │   └── studio.css
 ├── run.sh
 ├── run-all.sh
+├── HUONG_DAN_SU_DUNG.md
 ├── TECHSPEC.md
 └── NGHIEP_VU.md
 ```
