@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>YT Inspector — Automation Tool</title>
+<link rel="stylesheet" href="styles.css?v=4" />
+<link rel="stylesheet" href="studio.css?v=6" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="app">
+  <!-- ═══ TOP BAR ═══ -->
+  <header id="topbar">
+    <div class="brand">
+      <div class="brand-mark">▶</div>
+      <div>
+        <div class="brand-name">YT·INSPECTOR</div>
+        <div class="brand-sub">automation console <span class="dot"></span> v1.0</div>
+      </div>
+    </div>
+    <button id="backBtn" class="hidden" title="Về danh sách Projects">← PROJECTS</button>
+    <button id="studioBtn" class="hidden" title="Mở Studio tạo hình nhân vật (board node)">◈ STUDIO</button>
+    <div class="fetchbox">
+      <div class="url-wrap">
+        <span class="url-icon">▸</span>
+        <input id="urlInput" placeholder="Paste YouTube link — watch / shorts / youtu.be / live…" spellcheck="false" />
+        <button id="pasteBtn" title="Dán từ clipboard">⧉</button>
+      </div>
+      <select id="langSelect" title="Ưu tiên ngôn ngữ phụ đề">
+        <option value="">AUTO</option>
+        <option value="vi">VI</option>
+        <option value="en">EN</option>
+        <option value="ja">JA</option>
+        <option value="ko">KO</option>
+      </select>
+      <button id="fetchBtn"><span class="btn-glow"></span><span id="fetchLabel">⟳ &nbsp;RUN EXTRACT</span></button>
+    </div>
+    <div class="sys">
+      <div class="status-pill" id="statusPill"><span class="pulse"></span><span id="statusText">IDLE</span></div>
+      <div class="clock" id="clock">--:--:--</div>
+      <button id="settingsBtn" title="Mở trang Cấu hình">⚙</button>
+    </div>
+  </header>
+
+  <!-- ═══ BODY ═══ -->
+  <div id="workspace">
+    <!-- Sidebar -->
+    <aside id="sidebar">
+      <div class="side-label">MODULES</div>
+      <nav>
+        <button class="nav" id="navProjects">▦ Projects</button>
+        <button class="nav" id="navWorkspace">◉ Workspace</button>
+        <button class="nav" id="navLibrary">▣ Media <span class="count hidden" id="libCount">0</span></button>
+        <button class="nav" id="navSettings">⚙ Cấu hình</button>
+      </nav>
+      <div class="side-label">CURRENT PROJECT</div>
+      <div id="curProj"><div class="empty-note">Chưa mở project nào.<br>Sang Projects để mở / tạo mới.</div></div>
+      <div class="side-foot">
+        <div class="kv"><span>engine</span><b>yt-dlp + gemini</b></div>
+        <div class="kv"><span>view</span><b id="sideView">projects</b></div>
+      </div>
+    </aside>
+
+    <!-- PROJECTS PAGE -->
+    <div id="projectsPage">
+      <div class="proj-head">
+        <div><div class="proj-title">▦ PROJECTS</div><div class="proj-sub" id="projCount">0 project</div></div>
+        <div class="lib-actions">
+          <select id="projFilter" title="Lọc theo project"><option value="">Tất cả project</option></select>
+          <button id="newProjBtn">+ NEW PROJECT</button>
+        </div>
+      </div>
+      <div id="projGrid"></div>
+    </div>
+
+    <!-- MEDIA LIBRARY PAGE -->
+    <div id="libraryPage" class="hidden">
+      <div class="proj-head">
+        <div><div class="proj-title">▣ MEDIA LIBRARY</div><div class="proj-sub" id="libSub">0 ảnh · 0 MB — ảnh Studio gen + upload</div></div>
+        <div class="lib-actions">
+          <input id="libSearch" placeholder="⌕ lọc theo tên / project…" />
+          <select id="libFilter" title="Lọc theo project"><option value="">Tất cả project</option></select>
+          <button id="libUploadBtn" title="Upload ảnh ngoài vào thư viện">+ UPLOAD</button>
+          <input type="file" id="libFile" accept="image/*" multiple class="hidden" />
+          <button id="libRefreshBtn" title="Tải lại thư viện">⟳</button>
+        </div>
+      </div>
+      <div id="libGrid"></div>
+    </div>
+    <div id="libModal" class="hidden">
+      <div class="lib-modal-box">
+        <img id="libModalImg" alt="preview" />
+        <div class="lib-modal-info"><b id="libModalName">—</b><small id="libModalMeta">—</small>
+          <div class="lib-modal-btns">
+            <button id="libModalCopy">⧉ COPY ẢNH</button>
+            <button id="libModalDl">↓ TẢI VỀ</button>
+            <button id="libModalClose">✕ ĐÓNG</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="libPicker" class="hidden">
+      <div class="lib-picker-box">
+        <div class="lib-picker-head">
+          <b>▣ CHỌN ẢNH TỪ LIBRARY</b>
+          <input id="libPickerSearch" type="text" placeholder="⌕ lọc theo tên / project…" />
+          <button id="libPickerClose" title="Đóng">✕</button>
+        </div>
+        <div class="hint">Click 1 ảnh để gán cho đối tượng đang chọn.</div>
+        <div id="libPickerGrid"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS PAGE -->
+    <div id="settingsPage" class="hidden">
+      <div class="proj-head">
+        <div><div class="proj-title">⚙ CẤU HÌNH</div><div class="proj-sub">lưu vào SQLite · dùng chung mọi project</div></div>
+      </div>
+      <div class="cfg-wrap">
+        <section class="panel cfg-panel">
+          <div class="panel-head"><span class="ph-dot"></span> GEMINI API</div>
+          <div class="panel-body">
+            <div class="field"><label>API KEY</label>
+              <div class="cfg-row">
+                <input id="cfgKey" type="password" placeholder="Lấy miễn phí tại aistudio.google.com/apikey" spellcheck="false" />
+                <button id="cfgKeyShow" title="Hiện/ẩn key">◎</button>
+                <button id="cfgKeyTest" title="Kiểm tra key">KIỂM TRA</button>
+              </div>
+              <div class="hint" id="cfgKeyMsg">Key dùng chung cho Viết lại AI · Phân tích · Gen ảnh Gemini.</div>
+            </div>
+            <div class="field"><label>MODEL VIẾT / PHÂN TÍCH MẶC ĐỊNH</label>
+              <select id="cfgTextModel">
+                <option value="">Auto (khuyên dùng)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              </select>
+            </div>
+            <div class="field"><label>MODEL GEN ẢNH MẶC ĐỊNH</label>
+              <select id="cfgImageModel">
+                <option value="">Auto (khuyên dùng)</option>
+                <option value="gemini-2.5-flash-image">gemini-2.5-flash-image</option>
+                <option value="gemini-2.0-flash-preview-image-generation">gemini-2.0-flash-preview-image-generation</option>
+              </select>
+            </div>
+          </div>
+        </section>
+        <section class="panel cfg-panel">
+          <div class="panel-head"><span class="ph-dot green"></span> STUDIO &amp; TRANSCRIPT</div>
+          <div class="panel-body">
+            <div class="field"><label>ENGINE GEN ẢNH MẶC ĐỊNH (card Gen mới)</label>
+              <select id="cfgEngine">
+                <option value="gemini">▸ Gemini API</option>
+                <option value="chatgpt">◇ ChatGPT web (Plus)</option>
+              </select>
+            </div>
+            <div class="field"><label>NGÔN NGỮ PHỤ ĐỀ ƯU TIÊN</label>
+              <select id="cfgLang">
+                <option value="">AUTO</option>
+                <option value="vi">VI</option>
+                <option value="en">EN</option>
+                <option value="ja">JA</option>
+                <option value="ko">KO</option>
+              </select>
+            </div>
+            <div class="field"><label>LƯU TRỮ</label>
+              <div class="hint">Dữ liệu (projects · mappings · cấu hình) lưu ở <b>backend/data/app.db</b> (SQLite).<br>Ảnh gen + profile Chrome vẫn lưu file trong <b>backend/data/</b> như cũ.</div>
+            </div>
+            <button id="cfgSaveBtn" class="primary">■ LƯU CẤU HÌNH</button>
+            <div class="hint" id="cfgSaveMsg"></div>
+          </div>
+        </section>
+        <section class="panel cfg-panel">
+          <div class="panel-head"><span class="ph-dot amber"></span> CHATGPT WEB (PLUS)</div>
+          <div class="panel-body">
+            <div class="field"><label>TRẠNG THÁI ĐĂNG NHẬP</label>
+              <div class="cfg-row">
+                <span id="cfgCgStatus" class="cg-st" title="Trạng thái automation ChatGPT">chatgpt: …</span>
+                <button id="cfgCgLogin" title="Mở Chrome để đăng nhập ChatGPT 1 lần (dùng suất Plus)">◇ ĐĂNG NHẬP CHATGPT</button>
+              </div>
+              <div class="hint">Dùng suất Plus để gen ảnh Studio khi chọn engine <b>ChatGPT web</b>. Chỉ cần login 1 lần — profile Chrome lưu lại cho lần sau.<br>Cần chạy sidecar: <b>node backend/cg-server/server.js</b> (xem run-all.sh).</div>
+            </div>
+          </div>
+        </section>
+        <section class="panel cfg-panel cfg-prompts">
+          <div class="panel-head"><span class="ph-dot"></span> PROMPTS — TINH CHỈNH CÂU LỆNH <span class="ph-right" id="cfgPromptCount">—</span></div>
+          <div class="panel-body">
+            <div class="hint">Toàn bộ prompt LLM + gen ảnh của chương trình. Sửa template rồi bấm <b>LƯU</b> là áp dụng ngay cho lần chạy sau (lưu vào SQLite). Biến dùng dạng <b>$ten_bien</b> — biến nào không dùng cứ xoá, runtime tự điền rỗng. Prompt mới dev bổ sung trong <b>backend/prompts.py</b> sẽ tự hiện ở đây.</div>
+            <div class="cfg-row">
+              <input id="cfgPromptSearch" type="text" placeholder="⌕ lọc prompt theo tên…" />
+              <button id="cfgPromptReload" title="Tải lại danh sách prompt">⟳ TẢI LẠI</button>
+            </div>
+            <div id="cfgPromptList"><div class="empty-note">Đang tải prompts…</div></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Main columns (workspace detail) -->
+    <main id="main" class="hidden">
+      <!-- COL 1: video -->
+      <section class="panel" id="colVideo">
+        <div class="panel-head"><span class="ph-dot"></span> VIDEO · METADATA <span class="ph-right" id="vidBadge">—</span></div>
+        <div class="panel-body">
+          <div id="playerWrap"><div class="player-empty">VIDEO PREVIEW<br><small>RUN để load embed + thumbnail</small></div></div>
+          <div class="stat-grid">
+            <div class="stat"><label>VIEWS</label><b id="stViews">—</b></div>
+            <div class="stat"><label>LIKES</label><b id="stLikes">—</b></div>
+            <div class="stat"><label>DURATION</label><b id="stDur">—</b></div>
+            <div class="stat"><label>WORDS</label><b id="stWords">—</b></div>
+          </div>
+          <div class="field"><label>TITLE</label><div id="fTitle" class="mono">—</div></div>
+          <div class="field-row">
+            <div class="field"><label>CHANNEL</label><div id="fChannel">—</div></div>
+            <div class="field"><label>UPLOAD</label><div id="fDate">—</div></div>
+          </div>
+          <div class="field"><label>TAGS</label><div id="fTags" class="tags">—</div></div>
+          <div class="field grow"><label>DESCRIPTION</label><div id="fDesc" class="scrollbox">—</div></div>
+          <div class="field"><label>CHAPTERS</label><div id="fChapters" class="scrollbox sm">—</div></div>
+        </div>
+      </section>
+
+      <!-- COL 2: transcript segments -->
+      <section class="panel" id="colTrans">
+        <div class="panel-head"><span class="ph-dot green"></span> TRANSCRIPT · TIMESTAMPED
+          <span class="ph-right"><span id="segCount">0 segs</span> · <span id="trLang">—</span></span>
+        </div>
+        <div class="toolbar">
+          <input id="searchInput" placeholder="⌕ filter transcript…" />
+          <label class="chk"><input type="checkbox" id="autoScroll" checked /> autoscroll</label>
+          <label class="chk"><input type="checkbox" id="groupMode" /> gộp đoạn</label>
+        </div>
+        <div class="panel-body no-pad">
+          <div id="segList"><div class="empty-note">Transcript sẽ hiện ở đây theo từng dòng có timestamp.<br>Click 1 dòng để nhảy video tới đúng giây đó.</div></div>
+        </div>
+        <div class="panel-foot">
+          <button id="copyTsBtn">copy timestamped</button>
+          <button id="dlSrtBtn">↓ .srt</button>
+          <button id="dlJsonBtn">↓ .json</button>
+        </div>
+      </section>
+
+      <!-- COL 3: full text + AI rewrite -->
+      <section class="panel" id="colFull">
+        <div class="panel-head"><span class="ph-dot amber"></span> FULL TEXT · AI-READY <span class="ph-right" id="charCount">0 chars</span></div>
+        <div class="tabs">
+          <button class="tab active" data-tab="full">≡ FULL TEXT</button>
+          <button class="tab" data-tab="ai">▸ VIẾT LẠI AI</button>
+          <button class="tab" data-tab="an">⌕ PHÂN TÍCH</button>
+          <span class="wpm" id="wpmBadge">— wpm</span>
+        </div>
+        <div class="panel-body no-pad">
+          <div id="tabFull" class="tabpage">
+            <div class="toolbar">
+              <button id="copyFullBtn" class="primary">⧉ COPY FULL</button>
+              <button id="dlTxtBtn">↓ .txt</button>
+            </div>
+            <textarea id="fullText" readonly placeholder="Nội dung đầy đủ của toàn bộ video (plain text, đã gộp) sẽ hiện ở đây — sẵn sàng paste vào ChatGPT / Claude / Notion…"></textarea>
+          </div>
+          <div id="tabAi" class="tabpage hidden">
+            <div class="ai-form">
+              <div class="cfg-bar" id="aiCfgBar">KEY <span id="aiCfgTxt">chưa có API key</span> · <button id="goSettingsBtn" title="Mở trang Cấu hình">⚙ CẤU HÌNH</button></div>
+              <div class="ai-grid">
+                <label>CHẾ ĐỘ<select id="aiMode"><option value="standard">Chuẩn — chỉ đổi câu từ</option><option value="movie">Phim — đổi tên NV + địa danh</option></select></label>
+                <label>GIỌNG ĐIỆU<select id="aiTone"><option value="keep">Giữ nguyên</option><option value="story">Kể chuyện cuốn hút</option><option value="funny">Hài hước</option><option value="drama">Giật gân / drama</option><option value="horror">Kinh dị / rùng rợn</option><option value="formal">Trang trọng / tài liệu</option></select></label>
+                <label>NGÔN NGỮ RA<select id="aiLang"><option value="vi">Tiếng Việt</option><option value="en">Tiếng Anh</option><option value="keep">Theo bản gốc</option></select></label>
+              </div>
+              <button id="runAiBtn" class="primary">▸ CHẠY VIẾT LẠI</button>
+              <div id="aiProg" class="hidden"><div class="prog-fill"></div><span id="aiProgTxt">đang viết…</span></div>
+              <div class="hint">Giữ đúng 100% nội dung gốc, chỉ đổi câu từ. Video dài tự chia chunk rồi ghép. Chế độ Phim đổi tên NV/địa danh nhất quán cả video.</div>
+            </div>
+            <div id="mapBox" class="hidden"></div>
+            <textarea id="aiResult" readonly placeholder="Kịch bản viết lại sẽ hiện ở đây…"></textarea>
+            <div class="toolbar">
+              <button id="copyAiBtn" class="primary">⧉ COPY BẢN VIẾT LẠI</button>
+              <button id="dlAiBtn">↓ .txt</button>
+              <button id="saveMapBtn" title="Chốt & lưu bảng đổi tên để dùng cho Phân tích">■ LƯU BẢNG</button>
+            </div>
+          </div>
+          <div id="tabAn" class="tabpage hidden">
+            <div class="ai-form">
+              <div class="ai-grid">
+                <label>NGUỒN PHÂN TÍCH<select id="anSrc"><option value="rewrite">Bản viết lại</option><option value="original">Bản gốc</option></select></label>
+                <label>BẢNG ĐỔI TÊN<select id="anMap"><option value="auto">Tự dùng bảng đã lưu</option><option value="none">Không dùng bảng</option></select></label>
+              </div>
+              <div id="mapStatus" class="map-status">Bảng đổi tên: chưa lưu — sang tab VIẾT LẠI AI → ■ LƯU BẢNG sau khi chốt.</div>
+              <button id="runAnBtn" class="primary">⌕ PHÂN TÍCH KỊCH BẢN</button>
+              <div id="anProg" class="hidden"><div class="prog-fill"></div><span id="anProgTxt">đang phân tích…</span></div>
+              <div class="hint">Tách đoạn voice dưới 100 ký tự trước → gộp thành phân cảnh 10-20s (rõ cảnh nào gồm voice nào) → trích xuất nhân vật / địa điểm / vật thể.</div>
+            </div>
+            <div class="subtabs">
+              <button class="subtab active" data-sec="char">● NHÂN VẬT<span id="cChar">0</span></button>
+              <button class="subtab" data-sec="place">▲ ĐỊA ĐIỂM<span id="cPlace">0</span></button>
+              <button class="subtab" data-sec="obj">◆ VẬT PHẨM<span id="cObj">0</span></button>
+              <button class="subtab" data-sec="sc">▣ PHÂN CẢNH<span id="cSc">0</span></button>
+              <button class="subtab" data-sec="vc">○ VOICE<span id="cVc">0</span></button>
+            </div>
+            <div id="anResult"><div class="empty-note">Kết quả phân tích hiện ở đây theo từng tab:<br>● nhân vật · ▲ địa điểm · ◆ vật phẩm · ▣ phân cảnh · ○ voice.</div></div>
+            <div class="toolbar hidden" id="anToolbar">
+              <button id="openStudioBtn" class="primary" title="Mở board node tạo hình nhân vật">◈ MỞ STUDIO</button>
+              <button id="saveAnBtn" title="Lưu toàn bộ kết quả phân tích vào project">■ LƯU PHÂN TÍCH</button>
+              <button id="dlAnJsonBtn">↓ .json</button>
+              <button id="dlFullBtn">↓ full .md</button>
+              <button id="dlSceneBtn">↓ scenes .md</button>
+              <button id="dlVoiceBtn">↓ voice .txt</button>
+            </div>
+          </div>
+        </div>
+        <div class="console-head">▸ RUNTIME LOG <button id="clearLog">clear</button></div>
+        <div id="logBox"></div>
+      </section>
+    </main>
+
+    <!-- STUDIO BOARD (node editor full màn hình) -->
+    <div id="studioPage" class="hidden">
+      <aside id="studioSide">
+        <div class="st-proj" id="stProj">chưa mở project</div>
+        <div class="sside-tabs">
+          <button class="sside-tab active" data-t="ents">ĐỐI TƯỢNG</button>
+          <button class="sside-tab" data-t="scenes">PHÂN CẢNH</button>
+          <button class="sside-tab" data-t="mods">MODULE</button>
+        </div>
+        <div class="sside-panel" data-t="ents">
+          <div class="st-label">DỮ LIỆU PHÂN TÍCH <span id="stEntCount"></span></div>
+          <div class="st-tabs">
+            <button class="st-tab active" data-k="all">Tất cả</button>
+            <button class="st-tab" data-k="character">● NV</button>
+            <button class="st-tab" data-k="place">▲ Nơi</button>
+            <button class="st-tab" data-k="object">◆ Vật</button>
+          </div>
+          <input id="stSearch" placeholder="⌕ lọc theo tên…" />
+          <div id="stEntList"><div class="empty-note">Chạy PHÂN TÍCH trước,<br>rồi mở Studio.</div></div>
+        </div>
+        <div class="sside-panel hidden" data-t="scenes">
+          <div class="st-label">▣ PHÂN CẢNH <span id="stScCount"></span></div>
+          <div id="stSceneList"><div class="empty-note">Chạy PHÂN TÍCH trước.</div></div>
+        </div>
+        <div class="sside-panel hidden" data-t="mods">
+          <div class="st-label">MODULE — kéo thả ra board</div>
+          <div id="stPalette">
+            <div class="st-mod" draggable="true" data-mod="char"><b>● Card mô tả</b><small>nhân vật / vật thể → cổng <i>desc</i></small></div>
+            <div class="st-mod" draggable="true" data-mod="txt"><b>≡ Card text</b><small>thoại / ngữ cảnh / bố cục → cổng <i>desc</i></small></div>
+            <div class="st-mod" draggable="true" data-mod="ref"><b>▣ Ảnh mẫu</b><small>upload ref → cổng <i>image</i></small></div>
+            <div class="st-mod" draggable="true" data-mod="gen"><b>▸ Gen nhân vật</b><small>nối desc + ref → ảnh NV (không nền)</small></div>
+            <div class="st-mod" draggable="true" data-mod="bg"><b>▲ Gen bối cảnh</b><small>nối desc + NHIỀU ref → ảnh nền ghép thành phần</small></div>
+            <div class="st-mod" draggable="true" data-mod="obj"><b>◆ Gen vật</b><small>nối desc + ref → ảnh vật (không nền)</small></div>
+          </div>
+          <div class="st-hint">Kéo module / nhân vật thả vào board.<br>Kéo từ <span class="dot-o"></span> ra <span class="dot-i"></span> để nối dây.<br>Click dây để xoá.</div>
+        </div>
+        <div id="studioSideResizer" title="Kéo để chỉnh rộng/hẹp"></div>
+      </aside>
+      <div id="boardWrap">
+        <div id="boardToolbar">
+          <span class="bt-t">◈ STUDIO BOARD</span>
+          <button id="zoomOut" title="Thu nhỏ">−</button>
+          <button id="zoomReset" title="Zoom 100%">100%</button>
+          <button id="zoomIn" title="Phóng to">+</button>
+          <button id="boardClear" title="Xoá hết node/dây">× clear</button>
+          <button id="boardSave" title="Lưu board vào project">■ lưu board</button>
+          <span class="bt-hint">engine ChatGPT cấu hình ở ⚙ Cấu hình · kéo nền để pan · cuộn chuột để zoom</span>
+        </div>
+        <div id="boardViewport">
+          <div id="boardWorld">
+            <svg id="wires"></svg>
+            <div id="nodeLayer"></div>
+          </div>
+          <div id="boardEmpty">Kéo 1 nhân vật / module từ panel trái thả vào đây → nối dây → bấm GEN</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ STATUS BAR ═══ -->
+  <footer id="statusbar">
+    <span id="sbJob">job: —</span><span class="sep">|</span>
+    <span id="sbSeg">segs: 0</span><span class="sep">|</span>
+    <span id="sbLang">cc: —</span><span class="sep">|</span>
+    <span id="sbMsg">ready. paste link → RUN EXTRACT</span>
+    <span class="right">● local · <span id="sbApi">api: …</span></span>
+  </footer>
+</div>
+<div id="toast"></div>
+<script src="app.js?v=7"></script>
+<script src="studio.js?v=6"></script>
+<script src="settings.js?v=3"></script>
+<script src="library.js?v=4"></script>
+</body>
+</html>
